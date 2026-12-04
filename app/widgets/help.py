@@ -74,7 +74,7 @@ TOPICS: dict[str, tuple[str, str, str]] = {
     ),
     "settings_updates": (
         "Updates",
-        "The app can check GitHub for a newer release and show an Update button at the top. It never installs anything by itself.",
+        "The app checks GitHub for a newer release and can download and install it by itself, never while a session is running. Your settings are kept. You can switch the automatic install off.",
         "",
     ),
     "settings_backup": (
