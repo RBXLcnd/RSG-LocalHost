@@ -178,8 +178,7 @@ class SettingsPage(Page):
         upd_title = QLabel("Check for updates automatically")
         upd_title.setObjectName("fieldLabel")
         upd_hint = QLabel(
-            "Asks GitHub for the latest release when the app starts (and every few hours). "
-            "It only tells you: nothing is downloaded or installed by itself."
+            "Asks GitHub for the latest release when the app starts (and every few hours)."
         )
         upd_hint.setObjectName("fieldHint")
         upd_hint.setWordWrap(True)
@@ -192,12 +191,31 @@ class SettingsPage(Page):
         upd_row.addLayout(upd_text, 1)
         upd_row.addWidget(self.update_toggle, 0, Qt.AlignmentFlag.AlignVCenter)
 
+        auto_text = QVBoxLayout()
+        auto_text.setSpacing(3)
+        auto_title = QLabel("Install updates automatically")
+        auto_title.setObjectName("fieldLabel")
+        auto_hint = QLabel(
+            "Downloads the new version in the background, checks it and installs it by itself, "
+            "never while a session is running. Your settings are kept. Only in the installed app."
+        )
+        auto_hint.setObjectName("fieldHint")
+        auto_hint.setWordWrap(True)
+        auto_text.addWidget(auto_title)
+        auto_text.addWidget(auto_hint)
+        self.auto_install_toggle = ToggleSwitch(window.settings.auto_install_updates)
+        self.auto_install_toggle.toggled.connect(window.set_auto_install_updates)
+        auto_row = QHBoxLayout()
+        auto_row.setSpacing(18)
+        auto_row.addLayout(auto_text, 1)
+        auto_row.addWidget(self.auto_install_toggle, 0, Qt.AlignmentFlag.AlignVCenter)
+
         self.update_status = QLabel()
         self.update_status.setObjectName("fieldHint")
         self.update_check_button = AppButton("Check now", "refresh", "secondary")
         self.update_check_button.clicked.connect(lambda: window.check_for_updates(manual=True))
         self.update_download_button = AppButton("Download", "arrow-right", "primary")
-        self.update_download_button.clicked.connect(window.open_update_page)
+        self.update_download_button.clicked.connect(window.install_update)
         upd_actions = QHBoxLayout()
         upd_actions.setSpacing(10)
         upd_actions.addWidget(self.update_status, 1)
@@ -206,6 +224,7 @@ class SettingsPage(Page):
         upd_col = QVBoxLayout()
         upd_col.setSpacing(14)
         upd_col.addLayout(upd_row)
+        upd_col.addLayout(auto_row)
         upd_col.addLayout(upd_actions)
         self.root.addWidget(section_label("Updates", "settings_updates"))
         self.root.addWidget(card(upd_col, (24, 16, 24, 16)))
@@ -243,10 +262,19 @@ class SettingsPage(Page):
 
     def _refresh_update(self) -> None:
         state, version, _url = self.window.update_state
-        busy = state == "checking"
+        busy = state in ("checking", "downloading", "ready")
         self.update_check_button.setEnabled(not busy)
-        self.update_download_button.setVisible(state == "newer")
-        if state == "newer":
+        self.update_download_button.setVisible(state in ("newer", "ready"))
+        self.update_download_button.setEnabled(True)
+        if state in ("newer", "ready"):
+            self.update_download_button.setText(
+                "Restart and update" if state == "ready" else "Update now" if self.window.update_installable() else "Download"
+            )
+        if state == "downloading":
+            text = f"Downloading version {version}… {self.window.update_progress()}%"
+        elif state == "ready":
+            text = f"Version {version} is ready to install."
+        elif state == "newer":
             text = f"Version {version} is available."
         elif state == "current":
             text = f"You are up to date (v{__version__})."
