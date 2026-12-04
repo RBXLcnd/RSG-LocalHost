@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import date
 
 from PySide6.QtCore import QDir, QLockFile, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
@@ -41,7 +42,16 @@ def main() -> int:
     qt_app = QApplication(sys.argv)
     qt_app.setApplicationName("RSG LocalHost")
     qt_app.setOrganizationName("LocalHost")
-    saved = SettingsStore().load()
+    store = SettingsStore()
+    saved = store.load()
+    today = date.today()
+    if not saved.christmas_applied and (today.month == 12 or (today.month == 1 and today.day <= 6)):
+        # Once, in the Christmas season: switch the default look to the Christmas theme. Any theme the
+        # user picks afterwards (including Classic) is kept.
+        changes = {"christmas_applied": True}
+        if saved.background_theme == "classic":
+            changes["background_theme"] = "christmas"
+        saved = store.update(saved, **changes)
     palette.configure(saved.appearance, saved.accent)
     motion.configure(saved.animations)
     apply_theme(qt_app)
