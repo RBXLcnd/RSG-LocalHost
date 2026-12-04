@@ -160,6 +160,17 @@ class MainWindow(QMainWindow):
         self._update_check: updates.UpdateCheck | None = None
         self.update_state: tuple[str, str, str] = ("idle", "", "")  # (state, version, url)
         self._update_notified = ""
+        self._update_info: updates.ReleaseInfo | None = None  # installer of the newer release, when it can be trusted
+        self._update_download: updates.UpdateDownload | None = None
+        self._update_installer = ""  # downloaded + SHA-256 checked installer, ready to run
+        self._update_progress = 0
+        self._install_when_ready = False  # the user clicked Update: install as soon as the download ends
+        self._install_scheduled = False
+        self._install_after_exit = ""  # installer to start once the app has closed
+        self._install_waiting_notified = ""
+        self._install_timer = QTimer(self)  # while an update is ready: install it as soon as no session runs
+        self._install_timer.setInterval(30 * 1000)
+        self._install_timer.timeout.connect(self._maybe_install)
         self._update_timer = QTimer(self)
         self._update_timer.setInterval(6 * 3600 * 1000)
         self._update_timer.timeout.connect(lambda: self.check_for_updates(manual=False))
@@ -197,7 +208,7 @@ class MainWindow(QMainWindow):
 
         self.title_bar = TitleBar()
         self.title_bar.language_requested.connect(self.toggle_language)
-        self.title_bar.update_requested.connect(self.open_update_page)
+        self.title_bar.update_requested.connect(self.install_update)
         self.title_bar.set_language(i18n.get_language())
         self.title_bar.minimize_requested.connect(self.showMinimized)
         self.title_bar.maximize_requested.connect(self.toggle_maximize)
@@ -959,32 +970,157 @@ class MainWindow(QMainWindow):
     def set_check_updates(self, enabled: bool) -> None:
         self.settings = self.store.update(self.settings, check_updates=enabled)
 
+    def set_auto_install_updates(self, enabled: bool) -> None:
+        self.settings = self.store.update(self.settings, auto_install_updates=enabled)
+        if enabled and self.update_state[0] == "newer" and self._update_info is not None:
+            self._start_update_download()
+        elif enabled:
+            self._maybe_install()
+
     def check_for_updates(self, manual: bool = False) -> None:
         """Ask GitHub for the latest release. The automatic check is silent unless there is news."""
         if self._update_check is not None:
+            return
+        if self.update_state[0] in ("downloading", "ready"):
+            if manual:
+                self.toast("An update is already on its way.", "info")
             return
         if not manual and not self.settings.check_updates:
             return
         self.update_state = ("checking", "", "")
         self.update_state_changed.emit()
         check = updates.UpdateCheck(self.settings.update_repo, __version__, self)
-        check.result.connect(lambda state, version, url: self._on_update_result(state, version, url, manual))
+        check.result.connect(lambda state, version, url, info: self._on_update_result(state, version, url, info, manual))
         self._update_check = check
         check.start()
 
-    def _on_update_result(self, state: str, version: str, url: str, manual: bool) -> None:
+    def _on_update_result(self, state: str, version: str, url: str, info, manual: bool) -> None:
         self._update_check = None
         self.update_state = (state, version, url)
+        self._update_info = info if state == updates.NEWER else None
         self.title_bar.set_update(version if state == updates.NEWER else "")
+        installable = state == updates.NEWER and self._update_info is not None and updates.can_self_update()
         if state == updates.NEWER:
-            if self._update_notified != version:
+            if installable and self.settings.auto_install_updates:
+                self._start_update_download()
+            elif self._update_notified != version:
                 self._update_notified = version
-                self.toast(f"Version {version} is available. Click “Update” at the top to download it.", "info")
+                if installable:
+                    self.toast(f"Version {version} is available. Click “Update” at the top to install it.", "info")
+                else:
+                    self.toast(f"Version {version} is available. Click “Update” at the top to download it.", "info")
         elif manual and state == updates.CURRENT:
             self.toast(f"You are up to date (v{__version__}).", "success")
         elif manual:
             self.toast("Could not check for updates. Check your internet connection.", "warning")
         self.update_state_changed.emit()
+
+    def update_installable(self) -> bool:
+        """True when the Update button installs by itself (instead of opening the release page)."""
+        return updates.can_self_update() and (self._update_info is not None or self.update_state[0] in ("downloading", "ready"))
+
+    def update_progress(self) -> int:
+        return self._update_progress
+
+    def _start_update_download(self, install_when_ready: bool = False) -> None:
+        if install_when_ready:
+            self._install_when_ready = True
+        if self._update_download is not None or self._update_info is None:
+            return
+        version, url = self.update_state[1], self.update_state[2]
+        self.update_state = ("downloading", version, url)
+        self._update_progress = 0
+        self.title_bar.set_update(version, f"Downloading update… {0}%")
+        download = updates.UpdateDownload(self._update_info, self)
+        download.progress.connect(self._on_update_progress, Qt.ConnectionType.QueuedConnection)
+        download.done.connect(self._on_update_downloaded, Qt.ConnectionType.QueuedConnection)
+        self._update_download = download
+        self.update_state_changed.emit()
+        download.start()
+
+    def _on_update_progress(self, percent: int) -> None:
+        if self.update_state[0] != "downloading":
+            return
+        self._update_progress = percent
+        self.title_bar.set_update(self.update_state[1], f"Downloading update… {percent}%")
+        self.update_state_changed.emit()
+
+    def _on_update_downloaded(self, ok: bool, detail: str) -> None:
+        self._update_download = None
+        version, url = self.update_state[1], self.update_state[2]
+        if not ok:
+            # Fall back to the manual way: the Update button opens the release page.
+            self._install_when_ready = False
+            self._update_info = None
+            self.update_state = ("newer", version, url)
+            self.title_bar.set_update(version)
+            self.toast("Could not download the update automatically. Click “Update” at the top to open the download page.", "warning")
+            self.update_state_changed.emit()
+            return
+        self._update_installer = detail
+        self.update_state = ("ready", version, url)
+        self.title_bar.set_update(version, f"Restart to update v{version}")
+        self.update_state_changed.emit()
+        if self._install_when_ready:
+            self._install_when_ready = False
+            self.install_update()
+            return
+        self._install_timer.start()
+        self._maybe_install()
+
+    def _maybe_install(self) -> None:
+        """Automatic install: as soon as the update is ready and no session is running."""
+        if self.update_state[0] != "ready" or not self._update_installer or self._install_scheduled:
+            return
+        if not self.settings.auto_install_updates:
+            self._install_timer.stop()
+            return
+        version = self.update_state[1]
+        if self.session_active():
+            if self._install_waiting_notified != version:
+                self._install_waiting_notified = version
+                self.toast(f"Version {version} is ready. It installs when your session ends.", "info")
+            return
+        self._install_scheduled = True
+        self.toast(f"Installing version {version}… the app restarts in a few seconds.", "info")
+        QTimer.singleShot(4000, lambda: self._install_now(automatic=True))
+
+    def install_update(self) -> None:
+        """The Update button: install (download first if needed). Opens the release page when it cannot install."""
+        state = self.update_state[0]
+        if state == "newer":
+            if self._update_info is not None and updates.can_self_update():
+                self._start_update_download(install_when_ready=True)
+            else:
+                self.open_update_page()
+        elif state == "downloading":
+            self._install_when_ready = True
+            self.toast("Downloading the update… it installs as soon as it finishes.", "info")
+        elif state == "ready":
+            self._install_now(automatic=False)
+        else:
+            self.open_update_page()
+
+    def _install_now(self, automatic: bool) -> None:
+        self._install_scheduled = False
+        if self.update_state[0] != "ready" or not self._update_installer:
+            return
+        if self.session_active():
+            if automatic:
+                return  # a session started during the countdown: the 30 s timer tries again later
+            reply = QMessageBox.question(
+                self,
+                "Install update",
+                "A session is running. Stop it and install the update now?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+        self._install_timer.stop()
+        self._install_after_exit = self._update_installer  # started by closeEvent once everything is closed cleanly
+        self._force_quit = True
+        self.close()
 
     def open_update_page(self) -> None:
         url = self.update_state[2]
@@ -1749,5 +1885,7 @@ class MainWindow(QMainWindow):
         discord_status.flush()
         if self.tray:
             self.tray.hide()  # otherwise Windows leaves a ghost icon behind
+        if self._install_after_exit:
+            updates.launch_installer(self._install_after_exit)  # everything is closed: the installer replaces the files
         event.accept()
         QApplication.quit()

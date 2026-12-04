@@ -200,7 +200,7 @@ class TitleBar(QWidget):
         self.update_button.setObjectName("updateButton")
         self.update_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.update_button.setFixedHeight(28)
-        self.update_button.setToolTip("A new version is available. Click to open the download page.")
+        self.update_button.setToolTip("A new version is available. Click to install it.")
         self.update_button.clicked.connect(self.update_requested)
         self.update_button.hide()
         layout.addWidget(self.update_button)
@@ -238,10 +238,10 @@ class TitleBar(QWidget):
             other += self.update_button.sizeHint().width()
         self.nav.set_compact(self.nav.full_width() + other > self.width())
 
-    def set_update(self, version: str) -> None:
-        """Show the "Update vX" pill (empty version hides it)."""
+    def set_update(self, version: str, text: str = "") -> None:
+        """Show the update pill (empty version hides it). `text` overrides the label ("Update vX")."""
         if version:
-            self.update_button.setText(f"Update v{version}")
+            self.update_button.setText(text or f"Update v{version}")
             self.update_button.show()
         else:
             self.update_button.hide()
