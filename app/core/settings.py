@@ -23,6 +23,7 @@ class AppSettings:
     notify_ready: bool = True
     onboarded: bool = False  # the first-run assistant was shown (or skipped)
     check_updates: bool = True  # ask GitHub for a newer release at startup
+    auto_install_updates: bool = True  # download and install it by itself (installed Windows app only)
     language: str = "en"  # "en", "pt", "pt-BR" or "es" (see app/core/i18n.py)
     background_theme: str = "classic"  # window background, see app/widgets/backgrounds.py
     appearance: str = "dark"  # "dark" or "light" (see app/styles/palette.py)
@@ -123,6 +124,8 @@ class SettingsStore:
                         settings.onboarded = False
                     if not isinstance(settings.check_updates, bool):
                         settings.check_updates = True
+                    if not isinstance(settings.auto_install_updates, bool):
+                        settings.auto_install_updates = True
                     if settings.language not in ("en", "pt", "pt-BR", "es"):
                         settings.language = "en"
                     if not isinstance(settings.background_theme, str):
