@@ -12,13 +12,15 @@ Windows may show a "Windows protected your PC" warning because the app is not co
 
 ## Your data and updates
 
-Settings, profiles, session history, theme, language and the Discord sign-in are stored in `%APPDATA%\RSG LocalHost`, not next to the program. To update, just run the new installer; nothing is lost. Data saved by an older version next to the exe is moved over automatically the first time the new version runs from the same folder. The uninstaller asks before deleting this folder.
+**Automatic updates:** the installed app checks GitHub for a newer release, downloads `RSG-LocalHost-Setup.exe` in the background, verifies its SHA-256 and installs it by itself (never while a session is running), then restarts. You do nothing. Turn it off in Settings > Updates; the **Update** button at the top then installs on demand. When running from source the app only tells you about new versions.
+
+Settings, profiles, session history, theme, language and the Discord sign-in are stored in `%APPDATA%\RSG LocalHost`, not next to the program. You can also update by hand by running the new installer; nothing is lost. Data saved by an older version next to the exe is moved over automatically the first time the new version runs from the same folder. The uninstaller asks before deleting this folder.
 
 The Discord key is stored encrypted with Windows (DPAPI), so only your Windows account can read it. If you copy the data folder to another account or computer, you just sign in to Discord again.
 
 **Backup:** Settings > Backup exports your profiles, tunnels, 24/7 options, theme and language to a `.json` file and imports it again (for example on another PC). The Discord key and the Studio path are never included.
 
-**Look:** Settings > Appearance switches between dark and light mode and lets you pick the accent color (seven presets or any custom color). Background themes work in both modes.
+**Look:** Settings > Appearance switches between dark and light mode and lets you pick the accent color (seven presets or any custom color). Background themes work in both modes, including a **Christmas** theme (snow, lights and pine trees).
 
 **Invite links:** the invite message has an `rsg://join/host:port` link. Opening it (or pasting it into the Join tunnel field) loads the address into the Join page; you still press Join. The installer registers the protocol for your Windows user, and the app re-registers it on start. Note: Discord does not make custom links like this clickable, so people can copy the link (or just the host:port) and paste it into the app.
 
@@ -59,8 +61,8 @@ Build the exe locally with `build.bat`.
 ## Releasing a new version
 
 1. Bump `__version__` in `app/__init__.py` and add an entry in `app/core/changelog.py`.
-2. Commit, then `git tag v2.3.0 && git push origin v2.3.0`.
-3. GitHub Actions builds the exe and publishes the release.
+2. Commit, then `git tag v2.5.0 && git push origin v2.5.0`.
+3. GitHub Actions builds the installer and publishes the release with its SHA-256 in the notes. Installed apps pick it up and update themselves within a few hours (the release notes line `SHA-256 (RSG-LocalHost-Setup.exe): ...` is required for that, the workflow already writes it).
 
 ## License and credits
 
