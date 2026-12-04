@@ -15,7 +15,7 @@ import urllib.request
 TIMEOUT = 15
 PREFIX = "RSG1 "
 HOOK_RE = re.compile(
-    r"^https://(?:www\.|canary\.|ptb\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/(\d{15,25})/([A-Za-z0-9_\-]{20,120})/?$"
+    r"^https://(?:www\.|canary\.|ptb\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/(\d{15,25})/([A-Za-z0-9_\-]{20,120})/?(?:#([A-Za-z0-9_\-]{20,64}))?$"
 )
 API_RE = re.compile(r"^(https?://[A-Za-z0-9.\-]+(?::\d{1,5})?)/k/([A-Za-z0-9_\-]{20,128})/?$")
 
@@ -49,7 +49,14 @@ def normalize_key(text: str) -> str | None:
     match = HOOK_RE.match((text or "").strip())
     if not match:
         return None
-    return f"https://discord.com/api/webhooks/{match.group(1)}/{match.group(2)}"
+    base = f"https://discord.com/api/webhooks/{match.group(1)}/{match.group(2)}"
+    return f"{base}#{match.group(3)}" if match.group(3) else base
+
+
+def _split(key: str) -> tuple[str, str]:
+    """Webhook URL and (optional) personal token after the '#'."""
+    url, _, token = key.partition("#")
+    return url, token
 
 
 def _request(method: str, url: str, body: dict | None = None) -> bytes:
@@ -76,7 +83,7 @@ def _request(method: str, url: str, body: dict | None = None) -> bytes:
 
 def check_key(key: str) -> str:
     """Is the webhook alive? Returns the account label stored in its name (e.g. "Joao")."""
-    raw = _request("GET", key)
+    raw = _request("GET", _split(key)[0])
     if _is_api(key):
         try:
             return str(json.loads(raw).get("label", ""))
@@ -93,7 +100,8 @@ def post_status(key: str, body: dict) -> None:
     if _is_api(key):
         _request("POST", key, body)
         return
-    payload = PREFIX + json.dumps(body, separators=(",", ":"), ensure_ascii=False)
+    url, token = _split(key)
+    payload = PREFIX + (token + " " if token else "") + json.dumps(body, separators=(",", ":"), ensure_ascii=False)
     if len(payload) > 1900:
         raise ApiError(0, "too_long", "Status message too long.")
-    _request("POST", key + "?wait=false", {"content": payload, "allowed_mentions": {"parse": []}})
+    _request("POST", url + "?wait=false", {"content": payload, "allowed_mentions": {"parse": []}})
