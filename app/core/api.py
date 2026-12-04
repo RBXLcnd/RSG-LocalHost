@@ -17,6 +17,11 @@ PREFIX = "RSG1 "
 HOOK_RE = re.compile(
     r"^https://(?:www\.|canary\.|ptb\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/(\d{15,25})/([A-Za-z0-9_\-]{20,120})/?$"
 )
+API_RE = re.compile(r"^(https?://[A-Za-z0-9.\-]+(?::\d{1,5})?)/k/([A-Za-z0-9_\-]{20,128})/?$")
+
+
+def _is_api(key: str) -> bool:
+    return bool(API_RE.match(key))
 
 
 class ApiError(Exception):
@@ -30,14 +35,17 @@ class ApiError(Exception):
         if self.code in ("invalid_key", "gone"):
             return "That key is no longer valid. Run /host-login in Discord and sign in again."
         if self.status == 0:
-            return "Cannot reach Discord. Check your internet connection."
+            return "Cannot reach the server. Check your internet connection."
         if self.status == 429:
             return "Discord is rate limiting this key. Try again in a moment."
         return self.message or f"Discord error ({self.status})."
 
 
 def normalize_key(text: str) -> str | None:
-    """Return the canonical webhook URL, or None if the text is not a Discord webhook URL."""
+    """Return the canonical key URL (bot API or Discord webhook), or None if it is neither."""
+    api = API_RE.match((text or "").strip())
+    if api:
+        return f"{api.group(1)}/k/{api.group(2)}"
     match = HOOK_RE.match((text or "").strip())
     if not match:
         return None
@@ -55,7 +63,13 @@ def _request(method: str, url: str, body: dict | None = None) -> bytes:
     except urllib.error.HTTPError as exc:
         if exc.code in (401, 404):
             raise ApiError(exc.code, "invalid_key") from None
-        raise ApiError(exc.code, "http") from None
+        message = ""
+        if _is_api(url):
+            try:
+                message = str(json.loads(exc.read()).get("error", ""))
+            except Exception:
+                pass
+        raise ApiError(exc.code, "http", message) from None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise ApiError(0, "network", str(exc)) from None
 
@@ -63,6 +77,11 @@ def _request(method: str, url: str, body: dict | None = None) -> bytes:
 def check_key(key: str) -> str:
     """Is the webhook alive? Returns the account label stored in its name (e.g. "Joao")."""
     raw = _request("GET", key)
+    if _is_api(key):
+        try:
+            return str(json.loads(raw).get("label", ""))
+        except ValueError:
+            return ""
     try:
         name = str(json.loads(raw).get("name", ""))
     except ValueError:
@@ -71,6 +90,9 @@ def check_key(key: str) -> str:
 
 
 def post_status(key: str, body: dict) -> None:
+    if _is_api(key):
+        _request("POST", key, body)
+        return
     payload = PREFIX + json.dumps(body, separators=(",", ":"), ensure_ascii=False)
     if len(payload) > 1900:
         raise ApiError(0, "too_long", "Status message too long.")
