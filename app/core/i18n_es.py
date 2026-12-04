@@ -168,7 +168,7 @@ EXACT = {
     "Install update": "Instalar actualización",
     "A session is running. Stop it and install the update now?": "Hay una sesión en marcha. ¿La detienes e instalas la actualización ahora?",
     "Christmas": "Navidad",
-    "Christmas theme: a pine-green night with snowfall, a string of lights and snowy trees. Pick it in Settings > Appearance > Background theme.": "Tema de Navidad: una noche verde pino con nieve, una tira de luces y árboles nevados. Elígelo en Configuración > Apariencia > Tema de fondo.",
+    "Christmas theme: a pine-green night with snowfall, a string of lights and snowy trees. Pick it in Settings > Appearance > Background theme. In December the app switches to it by itself the first time you open it; you can change it any time.": "Tema de Navidad: una noche verde pino con nieve, una tira de luces y árboles nevados. Elígelo en Configuración > Apariencia > Tema de fondo. En diciembre la app cambia a él sola la primera vez que la abres; puedes cambiarlo cuando quieras.",
     "Automatic updates: the app now downloads new versions by itself, checks the file (SHA-256) and installs it when no session is running, then restarts. Your settings are kept. You can turn it off in Settings > Updates.": "Actualizaciones automáticas: la app ahora descarga las versiones nuevas sola, comprueba el archivo (SHA-256) y lo instala cuando no hay ninguna sesión en marcha, y luego se reinicia. Tus ajustes se conservan. Puedes desactivarlo en Configuración > Actualizaciones.",
     "The Update button at the top now installs the update directly instead of only opening the download page.": "El botón Actualizar de arriba ahora instala la actualización directamente, en lugar de solo abrir la página de descarga.",
     "Appearance": "Apariencia",

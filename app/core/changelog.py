@@ -20,7 +20,7 @@ RELEASES: tuple[Release, ...] = (
         "2.5.0",
         "2026-12-04",
         (
-            (NEW, "Christmas theme: a pine-green night with snowfall, a string of lights and snowy trees. Pick it in Settings > Appearance > Background theme."),
+            (NEW, "Christmas theme: a pine-green night with snowfall, a string of lights and snowy trees. Pick it in Settings > Appearance > Background theme. In December the app switches to it by itself the first time you open it; you can change it any time."),
             (NEW, "Automatic updates: the app now downloads new versions by itself, checks the file (SHA-256) and installs it when no session is running, then restarts. Your settings are kept. You can turn it off in Settings > Updates."),
             (IMPROVED, "The Update button at the top now installs the update directly instead of only opening the download page."),
         ),

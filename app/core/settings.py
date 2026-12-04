@@ -26,6 +26,7 @@ class AppSettings:
     auto_install_updates: bool = True  # download and install it by itself (installed Windows app only)
     language: str = "en"  # "en", "pt", "pt-BR" or "es" (see app/core/i18n.py)
     background_theme: str = "classic"  # window background, see app/widgets/backgrounds.py
+    christmas_applied: bool = False  # the one-time switch to the Christmas theme (December) was done
     appearance: str = "dark"  # "dark" or "light" (see app/styles/palette.py)
     accent: str = "#1e9bff"  # accent colour, any #rrggbb
     animations: bool = True  # False: no motion anywhere (see app/core/motion.py)
@@ -130,6 +131,8 @@ class SettingsStore:
                         settings.language = "en"
                     if not isinstance(settings.background_theme, str):
                         settings.background_theme = "classic"
+                    if not isinstance(settings.christmas_applied, bool):
+                        settings.christmas_applied = False
                     if settings.appearance not in ("dark", "light"):
                         settings.appearance = "dark"
                     if not palette.valid_accent(settings.accent):
