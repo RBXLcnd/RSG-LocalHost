@@ -50,8 +50,15 @@ Root: HKCU; Subkey: "Software\Classes\rsg\shell\open\command"; ValueType: string
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+; Automatic update: the app starts this installer with /SILENT /relaunch=1 and quits, so start it again at the end.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: RelaunchAfterUpdate
 
 [Code]
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
+
 // Settings, profiles and the Discord sign-in live in %APPDATA%\RSG LocalHost so updates never touch them.
 // On uninstall, ask before removing them (a silent uninstall keeps them).
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
