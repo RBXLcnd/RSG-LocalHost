@@ -15,7 +15,7 @@ from app.core.i18n_pt import EXACT as PT_EXACT, PATTERNS as PT_PATTERNS
 PROGRESSIVE = {
     "correr": "rodando", "criar": "criando", "decorrer": "em andamento", "descarregar": "baixando", "colar": "colando",
     "esconder": "escondendo", "explicar": "explicando", "lançar": "lançando", "limitar": "limitando",
-    "manter": "mantendo", "usar": "usando",
+    "manter": "mantendo", "usar": "usando", "passar": "passando",
 }
 
 PHRASES = [
@@ -29,8 +29,8 @@ PHRASES = [
     (r"\bCarrega em\b", "Clique em"), (r"\bCarregar em\b", "Clicar em"),
     (r"\bA aguardar\b", "Aguardando"), (r"\bA carregar\b", "Carregando"), (r"\bA inicializar\b", "Inicializando"),
     (r"\bA iniciar\b", "Iniciando"), (r"\bA medir\b", "Medindo"), (r"\bA preparar\b", "Preparando"),
-    (r"\bA reiniciar\b", "Reiniciando"), (r"\bA testar\b", "Testando"), (r"\bA verificar\b", "Verificando"),
-    (r"(?<!para )(?<!volta )(?<!de )(?<!pronta )\ba (?:correr|criar|decorrer|descarregar|colar|esconder|explicar|lançar|limitar|manter|usar)\b", None),
+    (r"\bA reiniciar\b", "Reiniciando"), (r"\bA testar\b", "Testando"), (r"\bA passar\b", "Passando"), (r"\bA verificar\b", "Verificando"),
+    (r"(?<!para )(?<!volta )(?<!de )(?<!pronta )\ba (?:correr|criar|decorrer|descarregar|colar|esconder|explicar|lançar|limitar|manter|usar|passar)\b", None),
     (r"\bpossível ligar ao\b", "possível conectar ao"), (r"^Ligar$", "Conectar"),
     (r"\bligar-se\b", "conectar-se"), (r"\bsó tu a vês\b", "só você a vê"),
 ]

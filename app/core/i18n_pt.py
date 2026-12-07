@@ -308,6 +308,12 @@ EXACT = {
     "Yes, show 24/7": "Sim, mostrar 24/7", "No, hide it": "Não, esconder",
     "Stop the running 24/7 cycle first (Stop all sessions).": "Pára primeiro o ciclo 24/7 em execução (Parar todas as sessões).",
     "24/7 mode enabled.": "Modo 24/7 ativado.", "24/7 mode hidden.": "Modo 24/7 escondido.",
+    "Next map": "Mapa seguinte", "Next map (24/7)": "Mapa seguinte (24/7)",
+    "Switch to the next map of the 24/7 rotation now": "Passa já para o mapa seguinte da rotação 24/7",
+    "Switch to the next map now?\n\nEveryone connected will be disconnected.": "Passar já para o mapa seguinte?\n\nTodos os ligados serão desligados.",
+    "Switching to the next map...": "A passar para o mapa seguinte...",
+    "No other map available in the rotation.": "Não há outro mapa disponível na rotação.",
+    "24/7: skipping to the next map.": "24/7: a passar para o mapa seguinte.",
     "Restart server": "Reiniciar servidor", "Restart the Studio server?\n\nEveryone connected will be disconnected and the map will be reloaded.":
         "Reiniciar o servidor Studio?\n\nTodos os ligados serão desligados e o mapa será recarregado.",
     "Restarting server...": "A reiniciar o servidor...", "Enter a tunnel address first.": "Indica primeiro um endereço de tunnel.",

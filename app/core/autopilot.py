@@ -117,6 +117,41 @@ class AutoPilot(QObject):
             return Path(cfg.fallback_map).name if cfg.fallback_map else ""
         return Path(cfg.maps[self._map_index % len(cfg.maps)]).name
 
+    def can_skip(self) -> bool:
+        """True when there is another map to jump to right now."""
+        return self.active and not self._relaunching and len(self.config.maps) > 1
+
+    def skip_map(self) -> bool:
+        """Jump to the next map of the rotation now, without waiting for the schedule.
+
+        While paused (or waiting to retry) this also brings the server back right away.
+        A fresh "hours online" period starts with the new map."""
+        if not self.can_skip():
+            return False
+        # The pointer can be on the map that is already running (duplicates, missing files): step over it.
+        maps = self.config.maps
+        for _ in range(len(maps)):
+            candidate = maps[self._map_index % len(maps)]
+            if candidate != self._current_map and Path(candidate).is_file():
+                break
+            self._map_index = (self._map_index + 1) % len(maps)
+        else:
+            return False
+        self._log("24/7: skipping to the next map.", "info")
+        self.phase = None  # nothing for _tick / on_host_failed to act on while we switch
+        self._relaunching = True
+        self._stop_server()
+        QTimer.singleShot(RELAUNCH_DELAY_MS, self._finish_skip)
+        return True
+
+    def _finish_skip(self) -> None:
+        # disarm() clears _relaunching, so a Stop pressed during the delay cancels the skip
+        if not self._relaunching:
+            return
+        self._relaunching = False
+        if self.active:
+            self._begin_on()
+
     # ---------- phases ----------
 
     def _begin_on(self, keep_deadline: bool = False) -> None:

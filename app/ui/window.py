@@ -241,11 +241,15 @@ class MainWindow(QMainWindow):
         open_action.setFont(font)
         self.tray_stop_action = QAction(menu)
         i18n.register_action(self.tray_stop_action, "Stop all sessions")
+        self.tray_next_map_action = QAction(menu)
+        i18n.register_action(self.tray_next_map_action, "Next map (24/7)")
+        self.tray_next_map_action.triggered.connect(lambda checked=False: self.next_auto_map())
         self.tray_stop_action.triggered.connect(self.stop_everything)
         quit_action = QAction(menu)
         i18n.register_action(quit_action, "Quit")
         quit_action.triggered.connect(self.quit_app)
         menu.addAction(open_action)
+        menu.addAction(self.tray_next_map_action)
         menu.addAction(self.tray_stop_action)
         menu.addSeparator()
         menu.addAction(quit_action)
@@ -262,6 +266,7 @@ class MainWindow(QMainWindow):
         self.tray.setIcon(make_app_icon(active))
         self.tray.setToolTip(f"RSG LocalHost - {text}")
         self.tray_stop_action.setEnabled(active)
+        self.tray_next_map_action.setVisible(self.autopilot_can_skip())
 
     def _on_tray_activated(self, reason) -> None:
         if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
@@ -588,6 +593,8 @@ class MainWindow(QMainWindow):
         page.set_loading_visible(True)
         page.set_console_visible(False)
         page.add_restart(self.restart_host_session)
+        if self.autopilot.can_skip():
+            page.add_next_map(self.next_auto_map)
         self._set_page(page)
         if tunnel:
             page.add_copy_tunnel(
@@ -794,6 +801,34 @@ class MainWindow(QMainWindow):
             page.set_info("24/7", text)
         if phase:
             self._refresh_tray(self.session_active(), f"24/7 - {text}")
+
+    def autopilot_can_skip(self) -> bool:
+        pilot = getattr(self, "autopilot", None)  # the tray is first painted while the window is still being built
+        return pilot is not None and pilot.can_skip()
+
+    def next_auto_map(self) -> None:
+        """24/7: switch to the next map of the rotation now (asks first)."""
+        if self._restart_pending or not self.autopilot_can_skip():
+            return
+        reply = QMessageBox.question(
+            self,
+            "Next map",
+            "Switch to the next map now?\n\nEveryone connected will be disconnected.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        # the schedule may have moved on while the question was open
+        if self._restart_pending or not self.autopilot_can_skip():
+            return
+        worker = self.workers.get("create")
+        if worker and shiboken6.isValid(worker) and hasattr(worker, "stop"):
+            worker.stop()  # direct call on purpose, as in restart_host_session
+        if self.autopilot.skip_map():
+            self.toast("Switching to the next map...", "info")
+        else:
+            self.toast("No other map available in the rotation.", "warning")
 
     def restart_host_session(self) -> None:
         """Stop the running server and launch it again with the same User ID, tunnel, port and map."""

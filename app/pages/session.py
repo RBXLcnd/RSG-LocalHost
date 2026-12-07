@@ -37,6 +37,7 @@ class SessionPage(Page):
         self.qr_button: AppButton | None = None
         self.test_button: AppButton | None = None
         self.restart_button: AppButton | None = None
+        self.next_map_button: AppButton | None = None
         self.loading_visible = False
         self._live_since: float | None = None
         self._failed = False
@@ -286,6 +287,14 @@ class SessionPage(Page):
         self.restart_button.setToolTip("Stop the server and launch it again with the same settings")
         self.restart_button.clicked.connect(callback)
         self.post_actions.insertWidget(self.post_actions.count() - 1, self.restart_button)
+
+    def add_next_map(self, callback) -> None:
+        if self.next_map_button:
+            return
+        self.next_map_button = AppButton("Next map", "next", "secondary")
+        self.next_map_button.setToolTip("Switch to the next map of the 24/7 rotation now")
+        self.next_map_button.clicked.connect(lambda checked=False: callback())
+        self.post_actions.insertWidget(self.post_actions.count() - 1, self.next_map_button)
 
     def add_test_tunnel(self, callback) -> None:
         if self.test_button:
