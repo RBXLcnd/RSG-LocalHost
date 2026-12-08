@@ -15,6 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check version matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          grep -qF "__version__ = \"${GITHUB_REF_NAME#v}\"" app/__init__.py || { echo "A tag $GITHUB_REF_NAME nao corresponde a versao em app/__init__.py"; exit 1; }
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
